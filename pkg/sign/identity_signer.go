@@ -172,7 +172,11 @@ type PKIBundleOptions struct {
 	CertificateProvider CertificateProvider
 	// Optional CertificateChainProvider for private CA deployments with intermediate certificates.
 	// Takes precedence over CertificateProvider and stores the leaf certificate and intermediates in the bundle.
-	// The certificates do not have to follow Fulcio's profile.
+	// The certificates do not have to follow Fulcio's profile, but PKIVerifier requires that:
+	//   - every certificate uses ML-DSA
+	//   - any certificate that lists extended key usages allows code signing
+	//   - the leaf has an email, URI or OtherName subject alternative name
+	// Verifying with WithCertificateIdentity also requires Fulcio's issuer extension in the leaf.
 	CertificateChainProvider CertificateChainProvider
 	// Options for the certificate provider (such as the OIDC IDToken required by Fulcio).
 	CertificateProviderOptions *CertificateProviderOptions
