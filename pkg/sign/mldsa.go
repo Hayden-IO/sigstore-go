@@ -52,7 +52,8 @@ func NewMLDSAKeypair() (*MLDSAKeypair, error) {
 // NewMLDSAKeypairFromPrivateKey returns a keypair for an existing ML-DSA-44,
 // ML-DSA-65 or ML-DSA-87 private key.
 //
-// IdentityBundle only supports ML-DSA-44. KeyBundle supports all three.
+// IdentityBundle only supports ML-DSA-44. KeyBundle and PKIBundle support all
+// three.
 func NewMLDSAKeypairFromPrivateKey(privKey *mldsa.PrivateKey) (*MLDSAKeypair, error) {
 	if privKey == nil {
 		return nil, errors.New("private key must not be nil")

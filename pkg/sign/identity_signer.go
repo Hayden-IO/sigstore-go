@@ -18,15 +18,18 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
 
 	bundleV2 "github.com/sigstore/protobuf-specs/gen/pb-go/bundle/v2"
+	protocommon "github.com/sigstore/protobuf-specs/gen/pb-go/common/v1"
 	"github.com/sigstore/sigstore-go/internal/pqc"
 	verifyBundle "github.com/sigstore/sigstore-go/pkg/bundle"
 	"github.com/sigstore/sigstore-go/pkg/root"
 	"github.com/sigstore/sigstore-go/pkg/verify"
+	"github.com/sigstore/sigstore/pkg/cryptoutils"
 )
 
 const bundleV20MediaType = "application/vnd.dev.sigstore.bundle.v2.0+json"
@@ -164,9 +167,12 @@ func newBundleV2(content Content, material *bundleV2.VerificationMaterial) *bund
 
 type PKIBundleOptions struct {
 	// CertificateProvider to obtain a single leaf code-signing certificate from (e.g. a Fulcio instance).
+	// A private certificate authority must implement Fulcio's request API and certificate profile.
+	// Required unless CertificateChainProvider is set.
 	CertificateProvider CertificateProvider
 	// Optional CertificateChainProvider for private CA deployments with intermediate certificates.
 	// Takes precedence over CertificateProvider and stores the leaf certificate and intermediates in the bundle.
+	// The certificates do not have to follow Fulcio's profile.
 	CertificateChainProvider CertificateChainProvider
 	// Options for the certificate provider (such as the OIDC IDToken required by Fulcio).
 	CertificateProviderOptions *CertificateProviderOptions
@@ -179,9 +185,103 @@ type PKIBundleOptions struct {
 }
 
 // PKIBundle creates a Bundle V2 using the PKI signing flow with a certificate authority
-// and RFC 3161 timestamp authority.
-func PKIBundle(_ Content, _ Keypair, _ PKIBundleOptions) (*bundleV2.Bundle, error) {
-	return nil, errors.New("not implemented")
+// and RFC 3161 timestamp authority, without logging to a transparency log.
+//
+// The keypair must be ML-DSA-44, ML-DSA-65 or ML-DSA-87.
+func PKIBundle(content Content, keypair Keypair, opts PKIBundleOptions) (*bundleV2.Bundle, error) {
+	if err := validateContent(content); err != nil {
+		return nil, err
+	}
+	if err := validateMLDSAKeypair(keypair); err != nil {
+		return nil, err
+	}
+	if opts.CertificateProvider == nil && opts.CertificateChainProvider == nil {
+		return nil, errors.New("a certificate provider is required for PKIBundle")
+	}
+	if len(opts.TimestampAuthorities) == 0 {
+		return nil, errors.New("at least one timestamp authority is required for PKIBundle")
+	}
+
+	ctx := opts.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	digest, err := hashContent(content)
+	if err != nil {
+		return nil, err
+	}
+
+	leaf, intermediates, err := requestPKICertificates(ctx, keypair, opts)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get certificate: %w", err)
+	}
+	signature, err := signDigestV2(ctx, keypair, digest)
+	if err != nil {
+		return nil, err
+	}
+	// Certificates are short-lived, so get timestamps after the certificate is
+	// issued.
+	signedTimestamps, err := requestTimestamps(ctx, opts.TimestampAuthorities, signature)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get signed timestamp: %w", err)
+	}
+
+	certificate := &bundleV2.Certificate{
+		Certificate: leaf,
+		Timestamps:  &bundleV2.TimestampVerificationData{Rfc3161Timestamps: signedTimestamps},
+		Signature:   &bundleV2.Signature{Signature: signature},
+	}
+	if len(intermediates) > 0 {
+		certificate.Intermediates = &protocommon.X509CertificateChain{Certificates: intermediates}
+	}
+	bundle := newBundleV2(content, &bundleV2.VerificationMaterial{
+		Content: &bundleV2.VerificationMaterial_Certificate{Certificate: certificate},
+	})
+
+	if opts.TrustedRoot != nil {
+		pv, err := verify.NewPKIVerifier(opts.TrustedRoot, verify.WithPKISignedTimestamps(len(opts.TimestampAuthorities)))
+		if err != nil {
+			return nil, err
+		}
+		b, err := verifyBundle.NewBundleV2(bundle)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := pv.Verify(b, verify.NewPolicy(selfVerifyArtifactPolicy(bundle, digest), verify.WithoutIdentitiesUnsafe())); err != nil {
+			return nil, err
+		}
+	}
+
+	return bundle, nil
+}
+
+// requestPKICertificates gets a certificate for the keypair, and any
+// intermediates to include in the bundle.
+func requestPKICertificates(ctx context.Context, keypair Keypair, opts PKIBundleOptions) (*protocommon.X509Certificate, []*protocommon.X509Certificate, error) {
+	var chain []*protocommon.X509Certificate
+	if opts.CertificateChainProvider != nil {
+		var err error
+		chain, err = requestCertificateChain(ctx, opts.CertificateChainProvider, keypair, opts.CertificateProviderOptions)
+		if err != nil {
+			return nil, nil, err
+		}
+	} else {
+		certBytes, err := opts.CertificateProvider.GetCertificate(ctx, keypair, opts.CertificateProviderOptions)
+		if err != nil {
+			return nil, nil, err
+		}
+		chain = []*protocommon.X509Certificate{{RawBytes: certBytes}}
+	}
+
+	leaf, err := x509.ParseCertificate(chain[0].RawBytes)
+	if err != nil {
+		return nil, nil, fmt.Errorf("parsing certificate: %w", err)
+	}
+	if err := cryptoutils.EqualKeys(keypair.GetPublicKey(), leaf.PublicKey); err != nil {
+		return nil, nil, fmt.Errorf("certificate was issued for a different key: %w", err)
+	}
+	return chain[0], chain[1:], nil
 }
 
 type KeyBundleOptions struct {
