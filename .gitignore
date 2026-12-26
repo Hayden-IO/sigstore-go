@@ -10,4 +10,6 @@
 /examples/sigstore-go-verification/sigstore-go-verification
 /examples/sigstore-go-transparent-signing/sigstore-go-transparent-signing
 /examples/sigstore-go-transparent-verification/sigstore-go-transparent-verification
+/examples/sigstore-go-pqc-signing/sigstore-go-pqc-signing
+/examples/sigstore-go-pqc-verification/sigstore-go-pqc-verification
 /.vscode

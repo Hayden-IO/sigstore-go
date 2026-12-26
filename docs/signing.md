@@ -50,6 +50,33 @@ And then optionally:
 
 See [sigstore-go-signing](../examples/sigstore-go-signing/main.go) for an example of how to use this interface.
 
+## Post-quantum signing
+
+Three functions sign with ML-DSA and return a v2 bundle:
+
+| Function | Verifiers trust | Transparency log | Signed timestamps |
+| --- | --- | --- | --- |
+| `IdentityBundle` | An OIDC identity or a key | Required | Not used |
+| `KeyBundle` | A key they already have | None | Optional |
+| `PKIBundle` | An identity in a certificate from Fulcio or a private CA | None | At least one |
+
+Use `IdentityBundle` if you want signatures to be publicly logged. Without a log, nobody can monitor for unexpected use of a key or identity.
+
+`KeyBundle` and `PKIBundle` accept ML-DSA-44, ML-DSA-65 and ML-DSA-87 keys, while `IdentityBundle` accepts only ML-DSA-44. To use an existing private key, pass it to `NewMLDSAKeypairFromPrivateKey`. For a key in a KMS, implement the `Keypair` interface.
+
+The bundle from `KeyBundle` does not say which key signed it, so distribute the public key separately. Add a timestamp authority if you plan to rotate the key, since a timestamp lets verifiers accept signatures made before the key expired.
+
+### Using a private certificate authority
+
+With `PKIBundleOptions.CertificateProvider`, the certificate authority must implement Fulcio's request API and certificate profile. If yours does not, implement `CertificateChainProvider`, which returns the leaf certificate and any intermediates. In that case, `PKIVerifier` still requires that:
+
+- every certificate uses ML-DSA, including the root
+- any certificate that lists extended key usages allows code signing
+- the leaf has an email, URI or OtherName subject alternative name
+- the leaf has Fulcio's issuer extension, if the verification policy checks an identity
+
+See [sigstore-go-pqc-signing](../examples/sigstore-go-pqc-signing/README.md) for an example of `KeyBundle` and `PKIBundle`, and [sigstore-go-transparent-signing](../examples/sigstore-go-transparent-signing/README.md) for `IdentityBundle`.
+
 ## Examples
 
 A very basic example of signing with a provided keypair with a signed timestamp:

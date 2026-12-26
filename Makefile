@@ -22,6 +22,8 @@ build-examples:
 	go build -C ./examples/sigstore-go-verification -o sigstore-go-verification .
 	go build -C ./examples/sigstore-go-transparent-signing -o sigstore-go-transparent-signing .
 	go build -C ./examples/sigstore-go-transparent-verification -o sigstore-go-transparent-verification .
+	go build -C ./examples/sigstore-go-pqc-signing -o sigstore-go-pqc-signing .
+	go build -C ./examples/sigstore-go-pqc-verification -o sigstore-go-pqc-verification .
 
 .PHONY: test
 test:
