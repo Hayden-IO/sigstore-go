@@ -189,7 +189,10 @@ type KeyBundleOptions struct {
 	TimestampAuthorities []*TimestampAuthority
 	// Optional context for network requests.
 	Context context.Context
-	// Optional trusted root to verify the signed bundle.
+	// Optional trusted root to verify the signed bundle. It must contain the
+	// public key, supplied with root.NewTrustedPublicKeyVerifiers. If
+	// TimestampAuthorities is set, it must also contain those authorities; use a
+	// root.TrustedMaterialCollection to combine them with the key.
 	TrustedRoot root.TrustedMaterial
 }
 
@@ -237,11 +240,11 @@ func KeyBundle(content Content, keypair Keypair, opts KeyBundleOptions) (*bundle
 	})
 
 	if opts.TrustedRoot != nil {
-		var verifierOpts []verify.KeyVerifierOption
+		verifierOpt := verify.WithKeyNoObserverTimestamps()
 		if len(opts.TimestampAuthorities) > 0 {
-			verifierOpts = append(verifierOpts, verify.WithKeySignedTimestamps(len(opts.TimestampAuthorities)))
+			verifierOpt = verify.WithKeySignedTimestamps(len(opts.TimestampAuthorities))
 		}
-		kv, err := verify.NewKeyVerifier(opts.TrustedRoot, verifierOpts...)
+		kv, err := verify.NewKeyVerifier(opts.TrustedRoot, verifierOpt)
 		if err != nil {
 			return nil, err
 		}
