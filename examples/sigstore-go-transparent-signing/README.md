@@ -18,19 +18,24 @@ The example performs the following steps:
    head -c 128 < /dev/urandom > artifact
    ```
 
-2. Sign interactively with OIDC (opens a browser to authenticate, prints the logged issuer/identity, and writes `bundle.json`):
+2. Build the example:
    ```bash
-   go run ./examples/sigstore-go-transparent-signing -o bundle.json artifact
+   go build -C ./examples/sigstore-go-transparent-signing -o sigstore-go-transparent-signing .
+   ```
+
+3. Sign interactively with OIDC (opens a browser to authenticate, prints the logged issuer/identity, and writes `bundle.json`):
+   ```bash
+   ./examples/sigstore-go-transparent-signing/sigstore-go-transparent-signing -o bundle.json artifact
    ```
 
    Or sign with a generated ML-DSA-44 keypair instead of OIDC (writing the PEM public key to `pubkey.pem`):
    ```bash
-   go run ./examples/sigstore-go-transparent-signing --pub-key-out=pubkey.pem -o bundle.json artifact
+   ./examples/sigstore-go-transparent-signing/sigstore-go-transparent-signing --pub-key-out=pubkey.pem -o bundle.json artifact
    ```
 
    You can also point to a custom or local deployment with `--signing-config` and `--trusted-root`.
 
-3. Verify the resulting bundle with the transparent verification example:
+4. Verify the resulting bundle with the transparent verification example:
    ```bash
    # For OIDC signing:
    go run ./examples/sigstore-go-transparent-verification --expected-issuer=<issuer> --expected-identity=<identity> bundle.json artifact

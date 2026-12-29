@@ -28,7 +28,6 @@ import (
 	"time"
 
 	protocommon "github.com/sigstore/protobuf-specs/gen/pb-go/common/v1"
-	"github.com/sigstore/sigstore/pkg/oauthflow"
 )
 
 type CertificateProviderOptions struct {
@@ -131,7 +130,7 @@ func (f *Fulcio) GetCertificate(ctx context.Context, keypair Keypair, opts *Cert
 		return nil, err
 	}
 
-	subject, err := oauthflow.SubjectFromUnverifiedToken(jwtString)
+	subject, err := subjectFromUnverifiedToken(jwtString)
 	if err != nil {
 		return nil, err
 	}
