@@ -25,7 +25,7 @@ import (
 	"time"
 
 	bundleV2 "github.com/sigstore/protobuf-specs/gen/pb-go/bundle/v2"
-	pbrekor "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf"
+	pbrekor "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf/messages"
 	"github.com/transparency-dev/formats/proof"
 	"google.golang.org/protobuf/encoding/protojson"
 )

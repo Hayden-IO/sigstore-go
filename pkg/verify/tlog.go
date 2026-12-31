@@ -30,7 +30,7 @@ import (
 
 	"github.com/secure-systems-lab/go-securesystemslib/dsse"
 	protocommon "github.com/sigstore/protobuf-specs/gen/pb-go/common/v1"
-	rekortilespb "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf"
+	rekortilespb "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf/messages"
 	"github.com/sigstore/rekor-tiles/v2/pkg/note"
 	"github.com/sigstore/rekor-tiles/v2/pkg/types/hashedrekord"
 	rekorVerify "github.com/sigstore/rekor-tiles/v2/pkg/verify"

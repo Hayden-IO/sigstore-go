@@ -21,7 +21,7 @@ import (
 	"errors"
 	"fmt"
 
-	pbrekor "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf"
+	pbrekor "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf/messages"
 	"github.com/sigstore/sigstore/pkg/cryptoutils"
 )
 
@@ -114,7 +114,7 @@ func (c *PublicKeyCredential) ToIdentityRequestV001(ctx context.Context, message
 const (
 	identityTransparencyDomainSeparator = "c2sp.org/idleaf-tlog"
 	identityLeafVersion                 = byte(0x01)
-	identityReceiptTypeMLDSA44          = byte(0x06)
+	identityReceiptTypeMLDSA44          = byte(0x01)
 	contextClaimKey                     = "context"
 )
 

@@ -25,7 +25,7 @@ import (
 	"time"
 
 	bundleV2 "github.com/sigstore/protobuf-specs/gen/pb-go/bundle/v2"
-	pbrekor "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf"
+	pbrekor "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf/messages"
 	"github.com/sigstore/rekor-tiles/v2/pkg/note"
 	verifyBundle "github.com/sigstore/sigstore-go/pkg/bundle"
 	"github.com/sigstore/sigstore-go/pkg/root"

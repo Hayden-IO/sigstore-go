@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	protocommon "github.com/sigstore/protobuf-specs/gen/pb-go/common/v1"
-	pbrekor "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf"
+	pbrekor "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf/messages"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -93,7 +93,7 @@ func TestPublicKeyCredential(t *testing.T) {
 	mldsaPub, err := mldsa.NewPublicKey(mldsa.MLDSA44(), pk.PublicKey)
 	require.NoError(t, err)
 
-	leafOwnerHash := sha256.Sum256(append([]byte{0x06}, pk.PublicKey...))
+	leafOwnerHash := sha256.Sum256(append([]byte{0x01}, pk.PublicKey...))
 	doubleHash := sha256.Sum256(digest[:])
 	k1 := sha256.Sum256([]byte("context"))
 	kDoubleHash := sha256.Sum256(k1[:])

@@ -31,7 +31,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	protocommon "github.com/sigstore/protobuf-specs/gen/pb-go/common/v1"
 	v1 "github.com/sigstore/protobuf-specs/gen/pb-go/rekor/v1"
-	rekortilespb "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf"
+	rekortilespb "github.com/sigstore/rekor-tiles/v2/pkg/generated/protobuf/messages"
 	"github.com/sigstore/rekor-tiles/v2/pkg/note"
 	typesverifier "github.com/sigstore/rekor-tiles/v2/pkg/types/verifier"
 	"github.com/sigstore/rekor-tiles/v2/pkg/verify"
